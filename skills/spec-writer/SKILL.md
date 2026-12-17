@@ -1,10 +1,11 @@
 ---
 name: spec-writer
-description: Use when the user asks to write, change, or review a specification (specificație) under docs/reference/. Writes each requirement in EARS with RFC 2119 obligation words, in ASD-STE100, and checks each file with the ste-check tool that comes with this skill.
+description: Use when the user asks to write, change, or review a specification under docs/reference/. Writes each requirement in EARS with RFC 2119 obligation words, in ASD-STE100, and checks each file with the ste-check tool that comes with this skill.
 user-invocable: true
 metadata:
   source: https://github.com/dsl400/spec-writer
   version: 0.1.0
+use-when: The user asks to write, change, or review a specification file under docs/reference/.
 ---
 
 # Spec Writer
@@ -15,7 +16,7 @@ result.
 `<skill>` is the folder of this file. `<workspace>` is the root of the project
 that holds `docs/`.
 
-## The index of the specifications
+## Specification index
 
 `<workspace>/docs/reference/README.md` holds the exemplar and the prefix
 table of the project:
@@ -35,7 +36,7 @@ Exemplar: `01-harness.md`
 - IF the index is absent, THEN create it from the files of `docs/reference/`
   and name the most complete file as the exemplar.
 
-## The shape of a file
+## File shape
 
 A specification holds these parts, in this order:
 
@@ -46,12 +47,11 @@ A specification holds these parts, in this order:
 - **The verification**: the document, the trace, or the test that shows that
   the requirements hold.
 
-## The requirement item
+## Requirement item
 
 ```markdown
-- **CTX-11** — WHEN the model operates the `context` tool, the harness must
-  apply `exclude` to each earlier use of that tool. The record keeps all of
-  those lines, so the file stays full.
+- **SET-02** — (`SettingsService`) must publish the full tree of the
+  settings as one stream. A reader selects its branch from that stream.
 ```
 
 - The first sentence holds the trigger and the obligation word.
@@ -62,7 +62,7 @@ A specification holds these parts, in this order:
 - The obligation takes RFC 2119: `must`, `must not`, `should`, `may`. STE
   rejects `shall`, and RFC 2119 gives `must` the same force.
 
-## The identifier
+## Identifier
 
 Each specification has one prefix of three letters. The prefix and a number
 make the identifier of a requirement. The identifier stays with its
@@ -73,17 +73,18 @@ requirement for the life of the project.
   uses that number again.
 - A new specification adds its prefix to the table of the index.
 
-## A requirement is complete alone
+## Self-contained requirement
 
 A reader understands a requirement with no other page open. The requirement
 names in words each thing it uses. WHEN the reader needs the definition of
 such a thing, the sentence ends with the identifier of that definition in
-parentheses. The sentence is complete when you remove the parentheses.
+parentheses. The sentence is complete when you remove the reference in
+parentheses.
 
 | Incomplete | Complete |
 |---|---|
-| WHEN SET-35 ends, the application must remove the folders. | WHEN the cleanup interval ends, the application must remove each folder in `.onoo/tmp/` of a conversation that no chat view shows. The setting `pythonTmpCleanupMs` holds the interval (SET-35). |
-| See [settings](06-settings.md) for the interval. | The setting `pythonTmpCleanupMs` holds the interval (SET-35). |
+| WHEN the user changes SET-35, the application must show a dialog. | WHEN the user changes the cleanup age and the new age removes files, (`TmpCleanupService.change`) must show a confirmation dialog before it saves the value. The setting `tmpCleanupDays` holds the cleanup age (SET-35). |
+| See [settings](06-settings.md) for the cleanup age. | The setting `tmpCleanupDays` holds the cleanup age (SET-35). |
 
 A specification holds no link to a different file, because a link breaks when
 a file moves. The identifier names the page through the prefix table.
@@ -103,16 +104,25 @@ And that page holds no copy of the values of the owner
 
 ## Name the behavior
 
-A requirement names the behavior and its result. It names no field, value of
-a field, type, or name of the code. IF a user, the model, or a program
-outside the application reads or writes a name, THEN the requirement may name
-it: a key of the settings file, a path that the user sees, the name of a tool
-that the model calls.
+A requirement names the behavior, its result, and the code actor responsible
+for it. Put the actor in parentheses as inline code directly before the
+obligation word. The actor is the subject of the sentence.
+
+- Use (`Entity.member`) when one member is responsible. Otherwise use (`Entity`).
+- Use the file name alone for a file outside TypeScript, such as
+  (`composer-actions.component.scss`), when the name is unique. Add one
+  folder, then a second folder, until the name is unique, such as
+  (`vscode/src/main.ts`). A file at the repository root keeps its name, such
+  as (`package.json`).
+- Use (`Entity.member`, planned) when the code for the behavior does not exist yet.
+
+Keep algorithms and field values that no user, model, or outside program
+reads out of the requirement.
 
 | Implementation | Behavior |
 |---|---|
-| The harness writes `used_tokens` on the line. | The line records the tokens that the request used. |
-| `TranscriptService.flush()` runs every 5 s. | The application saves the transcript 5 s after the last change. |
+| `reread` adds `read()` and `_patch()` to a promise chain. | WHEN a document of the settings changes out of the application, (`SettingsService.reread`) must read the three documents again and publish the new tree (SET-02). |
+| `watcher` combines a timer and the cleanup age with `combineLatest`. | WHEN the application starts and each 24 hours after that, (`TmpCleanupService`) must remove the temporary files that are older than the cleanup age and the folders that become empty. The setting `tmpCleanupDays` holds the cleanup age (SET-35). |
 
 A change of the code to match the words of a requirement starts only after
 the requirement passes this test.
@@ -146,18 +156,27 @@ CHECK_STE:
   STOP  show the errors of ste-check and ask the human how to continue IF <s> >= 4
   DO    run <skill>/tools/ste/ste-check on each file written, with --workspace <workspace>
   ASK   does ste-check report an error?
-  JUMP  REVIEW IF no
+  JUMP  CHECK_ACTORS IF no
   DO    repair each error, or add a technical name to docs/project-terms.txt
   JUMP  CHECK_STE
+CHECK_ACTORS:
+  ADD   1 to <a>
+  STOP  show the errors of the rule concepts/spec-actors and ask the human how to continue IF <a> >= 4
+  DO    run npx eslint <file> from <workspace> on each specification file written
+  ASK   does ESLint report an error?
+  JUMP  REVIEW IF no
+  DO    repair each error that ESLint reports
+  JUMP  CHECK_ACTORS
 REVIEW:
   CHECK each requirement opens with an EARS trigger or states a rule that is always true, and holds one RFC 2119 obligation word
-  CHECK each requirement names the behavior and its result, and a name of the code only when a user, the model, or an outside program uses it
-  CHECK each requirement reads complete when its parentheses go away
+  CHECK each requirement names the behavior, its result, and its responsible code actor in the form under Name the behavior, directly before the obligation word
+  CHECK each requirement reads complete with its actor parenthesis in place and its other parentheses removed
   CHECK each behavior has one owner requirement; each other page names it and gives the identifier
   CHECK each new identifier takes the next free number; each removed one stays retired
   CHECK each new prefix is in the table of docs/reference/README.md
   CHECK ste-check reports 0 errors on each file written
+  CHECK ESLint reports 0 errors on each specification file written
 REPLY:
-  SAY   the files, the identifiers added or retired, and the result of ste-check
+  SAY   the files, the identifiers added or retired, and the results of ste-check and ESLint
   END
 ```

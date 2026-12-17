@@ -29,7 +29,7 @@ next module that has no specification.
 - The entry points, the commands, and the routes give the behaviors of the
   module.
 - The handlers, the services, and the stores give the triggers, the values,
-  the limits, the errors, and the results.
+  the limits, the errors, the results, and the code actor of each behavior.
 - The settings, the tool definitions, and the UI templates give the names
   that a user, the model, or an outside program reads or writes. Copy each of
   those names word for word into a code span (`pythonTmpCleanupMs`).
@@ -37,12 +37,12 @@ next module that has no specification.
 
 ## The requirement of a behavior
 
-A requirement states the behavior that the code has today, with the actor
-that does it: the application, the harness, the extension, the server.
+A requirement states the behavior that the code has today, with its code
+actor in the form of "Name the behavior" of the `spec-writer` skill.
 
 | Judgment | Fact |
 |---|---|
-| The gate wrongly asks for each domain. | WHEN a tool requests an address on the network, the gate must ask for the domain of that address. |
+| The gate wrongly asks for each domain. | WHEN a tool requests an address on the network, (`PermissionGate.check`) must ask for the domain of that address. |
 | The user should be able to edit a rule. | (a requirement for what exists; the gap goes to the gaps file) |
 
 - IF the module has a specification, THEN compare each requirement with the
@@ -114,7 +114,7 @@ FILE:
   DO    create or comment each issue and write its number in the Issue line of each gap
   JUMP  REVIEW
 REVIEW:
-  CHECK each requirement states what the code does today, with the actor of each behavior
+  CHECK each requirement states what the code does today, with its code actor in the form of the spec-writer skill
   CHECK each requirement that the code does differently stays as it is and has a drift gap
   CHECK each name in a code span is found in the source
   CHECK each gap has a category, evidence with file:line, and facts
